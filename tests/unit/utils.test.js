@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { formatTime, debounce } from '../../src/utils.js';
 
 describe('src/utils.js', () => {
@@ -10,26 +10,32 @@ describe('src/utils.js', () => {
       expect(formatTime(600)).toBe('10:00');
     });
 
-    it('handles invalid or negative inputs gracefully', () => {
-      expect(formatTime(-10)).toBe('0:00');
-      expect(formatTime(NaN)).toBe('0:00');
-      expect(formatTime(Infinity)).toBe('0:00');
-      expect(formatTime(null)).toBe('0:00');
-    });
+    it.each([-10, NaN, Infinity, -Infinity, null, undefined, '', true])(
+      'returns 0:00 for invalid input %p',
+      (input) => {
+        expect(formatTime(input)).toBe('0:00');
+      },
+    );
   });
 
   describe('debounce', () => {
-    it('debounces function execution', async () => {
+    it('debounces function execution and supports cancel()', () => {
       vi.useFakeTimers();
       const callback = vi.fn();
       const debouncedFn = debounce(callback, 100);
 
-      debouncedFn();
-      debouncedFn();
-      debouncedFn();
+      debouncedFn('a');
+      debouncedFn('b');
+      debouncedFn('c');
 
       expect(callback).not.toHaveBeenCalled();
 
+      vi.advanceTimersByTime(100);
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(callback).toHaveBeenCalledWith('c');
+
+      debouncedFn('d');
+      debouncedFn.cancel();
       vi.advanceTimersByTime(100);
       expect(callback).toHaveBeenCalledTimes(1);
 

@@ -1,171 +1,249 @@
-/**
- * InstaPlayer Content Script - Milestone 2 (Dynamic DOM Injection Engine)
- */
-
 (function () {
   'use strict';
 
   const activePlayers = new WeakMap();
+  const activeHosts = new WeakSet();
+  const hostToVideo = new WeakMap();
+  const pendingWatchers = new WeakMap();
+  let activeCount = 0;
+  let pendingCount = 0;
 
-  /**
-   * Robust Multi-Tiered Container Resolver.
-   * Resilient to Instagram CSS class renames/obfuscation.
-   * Resolves the common ancestor container wrapping both the <video>
-   * and its overlay/interactive layers, ensuring the player bar sits ON TOP.
-   * Priority:
-   * 1. Direct media container markers (div[data-instancekey])
-   * 2. Known card/media class selectors (div._aaqg, div._aabw, div._abm0, div._aakw)
-   * 3. Structural traversal: walks up to find the container enclosing video + overlays
-   *    without escaping into the outer document/feed/article bounds.
-   * @param {HTMLVideoElement} video
-   * @returns {HTMLElement}
-   */
+  const OVERLAY_HINT_SELECTOR =
+    'a[href*="/reel/"], a[href*="/reels/"], button, [role="button"], [aria-label*="Audio"], [aria-label*="Volume"], [aria-label*="Mute"], [aria-label*="Like"]';
+
   function findVideoContainer(video) {
     if (!video) return null;
-
-    // 1. Direct Instagram media container markers
     const instanceKeyBox = video.closest('div[data-instancekey]');
     if (instanceKeyBox) return instanceKeyBox;
-
-    // 2. Known class selectors (legacy/fallback)
     const knownClassContainer = video.closest('div._aaqg, div._aabw, div._abm0, div._aakw');
     if (knownClassContainer) return knownClassContainer;
 
-    // 3. Structural traversal for Reels, Feed cards, and dynamic SPA containers:
-    // Walk up ancestors from video to find the container holding both video AND overlay elements
     let current = video.parentElement;
     let best = current;
+    const win = video.ownerDocument?.defaultView;
 
     while (
       current &&
       current !== current.ownerDocument.body &&
       current.nodeName !== 'MAIN' &&
       current.nodeName !== 'ARTICLE' &&
-      (!current.matches || !current.matches('div[role="dialog"]'))
+      !current.matches?.('div[role="dialog"]')
     ) {
-      // Stop if container holds multiple videos (reached feed list or reels scroll container)
-      if (current.querySelectorAll('video').length > 1) {
-        break;
-      }
-
-      // Check if current contains overlay or link elements that are siblings to the video branch
-      const hasOverlay = current.querySelector('a[href*="/reel/"], a[href*="/reels/"], button, [role="button"], [aria-label*="Audio"], [aria-label*="Volume"], [aria-label*="Mute"], [aria-label*="Like"]');
-      if (hasOverlay && current !== video.parentElement) {
+      if (current.getElementsByTagName('video').length > 1) break;
+      if (current !== video.parentElement && current.querySelector(OVERLAY_HINT_SELECTOR)) {
         best = current;
         break;
       }
-
-      // Track positioned wrappers as structural fallbacks
-      try {
-        const pos = current.ownerDocument.defaultView.getComputedStyle(current).position;
-        if (pos === 'relative' || pos === 'absolute') {
-          best = current;
+      const inlinePos = current.style?.position;
+      if (inlinePos === 'relative' || inlinePos === 'absolute') {
+        best = current;
+      } else if (win) {
+        try {
+          const pos = win.getComputedStyle(current).position;
+          if (pos === 'relative' || pos === 'absolute') best = current;
+        } catch {
+          void 0;
         }
-      } catch {
-        // Fallback for detached elements
       }
-
       current = current.parentElement;
     }
 
     return best || video.parentElement;
   }
 
-  /**
-   * Process and attach InstaPlayer UI overlay to target video element
-   * @param {HTMLVideoElement} video
-   */
+  function removeStaleHosts(container) {
+    for (const child of Array.from(container.children)) {
+      if (child.classList?.contains('instaplayer-host') && !activeHosts.has(child)) {
+        child.remove();
+      }
+    }
+  }
+
+  function unwatchVideo(video) {
+    const entry = pendingWatchers.get(video);
+    if (!entry) return;
+    entry.ac.abort();
+    pendingWatchers.delete(video);
+    if (pendingCount > 0) pendingCount--;
+  }
+
+  function teardownVideo(video) {
+    unwatchVideo(video);
+    const player = activePlayers.get(video);
+    if (player) {
+      if (player.host) {
+        activeHosts.delete(player.host);
+        hostToVideo.delete(player.host);
+      }
+      activePlayers.delete(video);
+      if (activeCount > 0) activeCount--;
+      player.destroy();
+    }
+    if (video?.dataset?.instaplayerAttached) delete video.dataset.instaplayerAttached;
+  }
+
   function processVideoNode(video) {
-    if (!video) return;
+    if (!video) return null;
 
-    const container = findVideoContainer(video);
-    if (!container) return;
-
-    if (video.dataset.instaplayerAttached) {
-      const existing = activePlayers.get(video);
-      if (existing && existing.host && existing.host.isConnected && existing.parentContainer === container) {
-        return;
-      }
-      if (existing) {
-        existing.destroy();
-        activePlayers.delete(video);
-      }
-      delete video.dataset.instaplayerAttached;
+    const existing = activePlayers.get(video);
+    if (existing && existing.host?.isConnected && existing.parentContainer?.contains(video)) {
+      return existing;
     }
 
+    const container = findVideoContainer(video);
+    if (!container) return null;
+
+    if (existing) teardownVideo(video);
+    else unwatchVideo(video);
+
+    removeStaleHosts(container);
     video.dataset.instaplayerAttached = 'true';
     const playerUI = new InstaPlayerUI(video, container);
 
     if (playerUI.host) {
       activePlayers.set(video, playerUI);
-    } else {
-      delete video.dataset.instaplayerAttached;
+      activeHosts.add(playerUI.host);
+      hostToVideo.set(playerUI.host, video);
+      activeCount++;
+      return playerUI;
     }
+
+    delete video.dataset.instaplayerAttached;
+    return null;
   }
 
-  /**
-   * Clean up InstaPlayer instances when video nodes are unmounted
-   * @param {NodeList|Array} nodes
-   */
-  function handleRemovedNodes(nodes) {
-    nodes.forEach((node) => {
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
+  function watchVideo(video) {
+    if (!video) return;
 
-      const videos = node.nodeName === 'VIDEO' ? [node] : (node.getElementsByTagName ? Array.from(node.getElementsByTagName('video')) : []);
-      videos.forEach((video) => {
-        const player = activePlayers.get(video);
+    const existing = activePlayers.get(video);
+    if (existing) {
+      if (existing.host?.isConnected && existing.parentContainer?.contains(video)) return;
+      processVideoNode(video);
+      return;
+    }
+
+    if (!video.paused && !video.ended) {
+      processVideoNode(video);
+      return;
+    }
+
+    const watched = pendingWatchers.get(video);
+    if (watched) {
+      if (watched.container.isConnected && watched.container.contains(video)) return;
+      unwatchVideo(video);
+    }
+
+    const container = findVideoContainer(video);
+    if (!container) return;
+
+    const ac = new AbortController();
+    pendingWatchers.set(video, { container, ac });
+    pendingCount++;
+
+    container.addEventListener(
+      'mouseenter',
+      () => {
+        const player = processVideoNode(video);
         if (player) {
-          player.destroy();
-          activePlayers.delete(video);
-          delete video.dataset.instaplayerAttached;
+          player.isHovered = true;
+          player.updateVisibility();
         }
-      });
+      },
+      { signal: ac.signal, passive: true },
+    );
+
+    video.addEventListener('play', () => processVideoNode(video), {
+      signal: ac.signal,
+      once: true,
     });
   }
 
-  /**
-   * Scan DOM for all video elements
-   */
-  function scanDOM() {
-    const videos = document.querySelectorAll('video');
-    videos.forEach(processVideoNode);
+  function handleRemovedNodes(nodes) {
+    if (activeCount === 0 && pendingCount === 0) return;
+    for (const node of nodes) {
+      if (!(node instanceof Element)) continue;
+      if (node.classList?.contains('instaplayer-host')) {
+        const owner = hostToVideo.get(node);
+        if (owner?.isConnected && activePlayers.get(owner)?.host === node) processVideoNode(owner);
+        continue;
+      }
+      if (node.nodeName !== 'VIDEO' && !node.firstElementChild) continue;
+      const videos = node.nodeName === 'VIDEO' ? [node] : node.getElementsByTagName('video');
+      for (const video of Array.from(videos)) {
+        if (!video.isConnected) teardownVideo(video);
+      }
+    }
   }
 
-  const debouncedScan = typeof debounce === 'function' ? debounce(scanDOM, 100) : scanDOM;
+  function scanDOM(root) {
+    const target = root || document;
+    if (!target?.getElementsByTagName) return;
+    for (const video of Array.from(target.getElementsByTagName('video'))) watchVideo(video);
+  }
 
-  // In browser extension runtime, observe mutations and scan initial DOM
-  if (typeof module === 'undefined' && typeof document !== 'undefined') {
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      const observer = new MutationObserver((mutations) => {
-        let hasAdditions = false;
-        mutations.forEach((mutation) => {
-          if (mutation.removedNodes && mutation.removedNodes.length > 0) {
-            handleRemovedNodes(mutation.removedNodes);
-          }
-          if (mutation.addedNodes && mutation.addedNodes.length > 0) {
-            hasAdditions = true;
-          }
-        });
+  function startObserver(root = document.body) {
+    const doc = root?.ownerDocument || document;
+    const queue = new Set();
+    const flush = () => {
+      const batch = Array.from(queue);
+      queue.clear();
+      for (const video of batch) {
+        if (video.isConnected) watchVideo(video);
+      }
+    };
+    const scheduleFlush = typeof debounce === 'function' ? debounce(flush, 50) : flush;
+    const ac = new AbortController();
 
-        if (hasAdditions) {
-          debouncedScan();
+    doc.addEventListener(
+      'play',
+      (e) => {
+        if (e.target instanceof HTMLVideoElement) processVideoNode(e.target);
+      },
+      { capture: true, signal: ac.signal },
+    );
+
+    let observer = null;
+    if (typeof MutationObserver !== 'undefined' && root) {
+      observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          if (mutation.removedNodes?.length) handleRemovedNodes(mutation.removedNodes);
+          if (!mutation.addedNodes?.length) continue;
+          for (const node of mutation.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node.nodeName === 'VIDEO') queue.add(node);
+            else if (node.firstElementChild) {
+              for (const v of node.getElementsByTagName('video')) queue.add(v);
+            }
+          }
         }
+        if (queue.size) scheduleFlush();
       });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true
-      });
+      observer.observe(root, { childList: true, subtree: true });
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', scanDOM);
-    } else {
-      scanDOM();
-    }
+    scanDOM(root || doc);
+    return () => {
+      observer?.disconnect();
+      ac.abort();
+      if ('cancel' in scheduleFlush) scheduleFlush.cancel?.();
+      queue.clear();
+    };
+  }
+
+  if (typeof module === 'undefined' && typeof document !== 'undefined') {
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', () => startObserver(document.body));
+    else startObserver(document.body);
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { findVideoContainer, processVideoNode };
+    module.exports = {
+      findVideoContainer,
+      processVideoNode,
+      watchVideo,
+      handleRemovedNodes,
+      scanDOM,
+      startObserver,
+    };
   }
 })();

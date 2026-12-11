@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
 import { formatTime } from '../../src/utils.js';
 import InstaPlayerUI from '../../src/player.js';
 
@@ -25,7 +25,6 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     const playerUI = new InstaPlayerUI(video);
     playerUI.destroy();
 
-    // Trigger video events on unmounted video
     expect(() => {
       video.dispatchEvent(new Event('timeupdate'));
       video.dispatchEvent(new Event('volumechange'));
@@ -47,6 +46,7 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     Object.defineProperty(video, 'duration', { value: NaN, configurable: true });
     playerUI.updateTimeState();
     expect(playerUI.elements.timeLabel.textContent).toBe('0:00 / 0:00');
+    playerUI.destroy();
   });
 
   it('Bug Check 3: Document click outside speed menu when unmounted does not throw error', () => {
@@ -63,11 +63,18 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     const playBtn = playerUI.elements.playBtn;
 
     Object.defineProperty(video, 'paused', { value: true, configurable: true });
-    video.play = vi.fn().mockRejectedValue(new Error('NotAllowedError: play() failed because the user didn\'t interact with the document first'));
+    video.play = vi
+      .fn()
+      .mockRejectedValue(
+        new Error(
+          "NotAllowedError: play() failed because the user didn't interact with the document first",
+        ),
+      );
 
     expect(() => {
       playBtn.click();
     }).not.toThrow();
+    playerUI.destroy();
   });
 
   it('Bug Check 5: Double destroy() call on same instance is safe and idempotent', () => {
@@ -101,15 +108,17 @@ describe('Bug Detection & Regression Prevention Tests', () => {
 
     video.dispatchEvent(new Event('play'));
     expect(video.muted).toBe(false);
+    playerUI.destroy();
   });
 
   it('Bug Check 7: Unmutes a video that Instagram left muted at attach time', () => {
-    video.muted = true; // autoplay-policy default applied before the extension ran
+    video.muted = true;
 
     const playerUI = new InstaPlayerUI(video);
 
     expect(video.muted).toBe(false);
     expect(playerUI.elements.muteBtn.textContent).toBe('🔊');
+    playerUI.destroy();
   });
 
   it('Bug Check 8: Retries do not override a user-initiated mute', () => {
@@ -117,7 +126,7 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     const playerUI = new InstaPlayerUI(video);
     const muteBtn = playerUI.elements.muteBtn;
 
-    muteBtn.click(); // user mutes
+    muteBtn.click();
     expect(video.muted).toBe(true);
     expect(playerUI.userExplicitlyUnmuted).toBe(false);
 
@@ -126,6 +135,7 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     playerUI.ensureUnmuted();
 
     expect(video.muted).toBe(true);
+    playerUI.destroy();
   });
 
   it('Bug Check 9: Re-unmutes when Instagram re-applies mute after attach', () => {
@@ -133,11 +143,74 @@ describe('Bug Detection & Regression Prevention Tests', () => {
     const playerUI = new InstaPlayerUI(video);
     expect(video.muted).toBe(false);
 
-    // Instagram's own player mutes the element after the extension attached.
     video.muted = true;
     video.dispatchEvent(new Event('volumechange'));
 
     expect(video.muted).toBe(false);
     expect(playerUI.elements.muteBtn.textContent).toBe('🔊');
+    playerUI.destroy();
+  });
+
+  it.each([
+    [0, 1],
+    [1, 0],
+  ])(
+    'Bug Check 10: Restores shared parent, wrapper, and overlay styles cleanly regardless of destroy order %p',
+    (first, second) => {
+      const sharedParent = document.createElement('div');
+      const wrapper = document.createElement('div');
+      wrapper.setAttribute('aria-label', 'Video player');
+      const nativeMute = document.createElement('button');
+      nativeMute.setAttribute('aria-label', 'Mute');
+      const v1 = document.createElement('video');
+      const v2 = document.createElement('video');
+
+      wrapper.append(v1, v2);
+      sharedParent.append(wrapper, nativeMute);
+      document.body.appendChild(sharedParent);
+
+      const players = [new InstaPlayerUI(v1, sharedParent), new InstaPlayerUI(v2, sharedParent)];
+
+      expect(sharedParent.style.position).toBe('relative');
+      expect(wrapper.style.height).toBe('calc(100% - 38px)');
+      expect(nativeMute.style.pointerEvents).toBe('none');
+
+      players[first].destroy();
+      expect(sharedParent.style.position).toBe('relative');
+      expect(wrapper.style.height).toBe('calc(100% - 38px)');
+      expect(nativeMute.style.pointerEvents).toBe('none');
+
+      players[second].destroy();
+      expect(sharedParent.style.position).toBe('');
+      expect(wrapper.style.height).toBe('');
+      expect(nativeMute.style.pointerEvents).toBe('');
+    },
+  );
+
+  it('Bug Check 11: Caps auto-unmute retries to prevent volumechange ping-pong loops', () => {
+    let mutedWrites = 0;
+    let isMuted = false;
+    Object.defineProperty(video, 'muted', {
+      get: () => isMuted,
+      set: (val) => {
+        isMuted = val;
+        if (!val) mutedWrites++;
+      },
+      configurable: true,
+    });
+
+    const playerUI = new InstaPlayerUI(video);
+    video.addEventListener('volumechange', () => {
+      if (!isMuted) {
+        isMuted = true;
+        video.dispatchEvent(new Event('volumechange'));
+      }
+    });
+
+    isMuted = true;
+    video.dispatchEvent(new Event('volumechange'));
+
+    expect(mutedWrites).toBeLessThanOrEqual(5);
+    playerUI.destroy();
   });
 });

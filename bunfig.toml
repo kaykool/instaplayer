@@ -1,0 +1,6 @@
+[test]
+preload = ["./tests/setup-dom.js"]
+
+[fmt]
+singleQuote = true
+printWidth = 100

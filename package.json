@@ -1,12 +1,13 @@
 {
   "name": "reelbar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "> A lightweight, bare-minimum Chrome Extension that embeds a simple, easy-to-operate video player control bar directly onto Instagram Reels, Feed posts, Explore videos, and Stories.",
   "scripts": {
-    "lint": "eslint src/",
-    "lint:fix": "eslint src/ --fix",
-    "test": "vitest run",
-    "package": "node scripts/package.mjs"
+    "check": "bun check --no-script",
+    "fmt": "bun fmt --no-script src/ tests/ scripts/package.mjs",
+    "fmt:check": "bun fmt --no-script --check src/ tests/ scripts/package.mjs",
+    "test": "bun test",
+    "package": "bun scripts/package.mjs"
   },
   "repository": {
     "type": "git",
@@ -21,10 +22,6 @@
   },
   "homepage": "https://github.com/kaykool/instaplayer#readme",
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.8.0",
-    "globals": "^17.9.0",
-    "jsdom": "^30.0.1",
-    "vitest": "^4.1.11"
+    "jsdom": "^30.0.1"
   }
 }

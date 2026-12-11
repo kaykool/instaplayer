@@ -47,3 +47,4 @@ Load unpacked in Chrome or any Chromium browser (Edge, Brave, Vivaldi):
 - Vanilla JavaScript (ES2022+), Web Components & Shadow DOM
 - Flat CSS3 (flexbox, custom properties)
 - Target domain: `https://www.instagram.com/*`
+- Dev tooling: Bun (`bun test`, `bun run check`, `bun run fmt:check`)

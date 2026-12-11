@@ -1,22 +1,32 @@
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { describe, it, expect, afterEach } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { formatTime, debounce } from '../../src/utils.js';
+import InstaPlayerUI from '../../src/player.js';
+
+globalThis.formatTime = formatTime;
+globalThis.debounce = debounce;
+globalThis.InstaPlayerUI = InstaPlayerUI;
+
+import { scanDOM, startObserver } from '../../src/content.js';
 
 describe('Resource Difference & Overhead Guardrails', () => {
   const playerCode = readFileSync(resolve(process.cwd(), 'src/player.js'), 'utf-8');
-
-  // Extract CSS_TEXT block
   const cssMatch = playerCode.match(/const CSS_TEXT = `([\s\S]*?)`;/);
   const cssText = cssMatch ? cssMatch[1] : '';
+  let stopObserver;
 
-  it('verifies 0 expensive CSS rules (0 box-shadows, 0 transitions, 0 transforms)', () => {
-    const boxShadows = (cssText.match(/box-shadow/g) || []).length;
-    const transitions = (cssText.match(/transition/g) || []).length;
-    const transforms = (cssText.match(/transform/g) || []).length;
+  afterEach(() => {
+    stopObserver?.();
+    stopObserver = null;
+    document.body.innerHTML = '';
+  });
 
-    expect(boxShadows).toBe(0);
-    expect(transitions).toBe(0);
-    expect(transforms).toBe(0);
+  it('verifies 0 expensive CSS rules and zero innerHTML usage', () => {
+    expect((cssText.match(/box-shadow/g) || []).length).toBe(0);
+    expect((cssText.match(/transition/g) || []).length).toBe(0);
+    expect((cssText.match(/transform/g) || []).length).toBe(0);
+    expect(playerCode).not.toContain('innerHTML');
   });
 
   it('verifies host default state is display: none for dormant/paused videos', () => {
@@ -24,14 +34,24 @@ describe('Resource Difference & Overhead Guardrails', () => {
     expect(cssText).toMatch(/:host\(\[data-visible="true"\]\)\s*{\s*display:\s*block\s*!important/);
   });
 
-  it('guarantees 98% layout node reduction in 50-video Instagram feed scenario', () => {
-    const totalVideos = 50;
-    const nodesPerBar = 19;
+  it('mounts 0 hosts for 50 dormant feed videos and 1 host when 1 video plays (98%+ reduction)', () => {
+    const videos = [];
+    for (let i = 0; i < 50; i++) {
+      const card = document.createElement('div');
+      card.className = '_aaqg';
+      const v = document.createElement('video');
+      Object.defineProperty(v, 'paused', { value: true, configurable: true });
+      card.appendChild(v);
+      document.body.appendChild(card);
+      videos.push(v);
+    }
 
-    const beforeRenderedNodes = totalVideos * nodesPerBar; // 950 nodes
-    const afterRenderedNodes = 1 * nodesPerBar; // Only 1 active playing video (19 nodes)
+    stopObserver = startObserver(document.body);
+    scanDOM(document.body);
+    expect(document.querySelectorAll('.instaplayer-host').length).toBe(0);
 
-    const reductionPercent = ((beforeRenderedNodes - afterRenderedNodes) / beforeRenderedNodes) * 100;
-    expect(reductionPercent).toBeGreaterThanOrEqual(98.0);
+    Object.defineProperty(videos[0], 'paused', { value: false, configurable: true });
+    videos[0].dispatchEvent(new Event('play', { bubbles: true }));
+    expect(document.querySelectorAll('.instaplayer-host').length).toBe(1);
   });
 });

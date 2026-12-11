@@ -1,49 +1,33 @@
-/**
- * InstaPlayer Controller & Shadow DOM Builder
- */
-
 const CSS_TEXT = `
-      :host { display: none !important; position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; height: 38px !important; z-index: 2147483647 !important; pointer-events: auto !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
-      :host([data-visible="true"]) { display: block !important; }
-      .ip-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: rgba(0, 0, 0, 0.85); border-top: 1px solid rgba(255, 255, 255, 0.12); box-sizing: border-box; color: #ffffff; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-btn { background: transparent; border: none; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border-radius: 4px; font-size: 13px; line-height: 1; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-btn:hover { background: rgba(255, 255, 255, 0.15); }
-      .ip-btn:focus-visible, .ip-seeker:focus-visible, .ip-speed-item:focus-visible { outline: 2px solid #3897f0; outline-offset: 2px; }
-      .ip-time { font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.9); white-space: nowrap; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-seeker-container { flex: 1; display: flex; align-items: center; margin: 0 6px; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-seeker { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: rgba(255, 255, 255, 0.3); border-radius: 4px; cursor: pointer; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-seeker::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; cursor: pointer; }
-      .ip-seeker::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #ffffff; border: none; cursor: pointer; }
-      .ip-speed-wrapper { position: relative !important; pointer-events: auto !important; z-index: 2147483647 !important; }
-      .ip-speed-menu { display: none; position: absolute; bottom: 100%; right: 0; margin-bottom: 6px; background: #121212; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 4px 0; z-index: 2147483647 !important; min-width: 64px; pointer-events: auto !important; }
-      .ip-speed-menu.open { display: block; }
-      .ip-speed-item { display: block; width: 100%; padding: 6px 12px; background: transparent; border: none; color: #ffffff; font-size: 12px; text-align: center; cursor: pointer; pointer-events: auto !important; position: relative !important; z-index: 2147483647 !important; }
-      .ip-speed-item:hover { background: rgba(255, 255, 255, 0.15); }
-      .ip-speed-item.active { font-weight: bold; color: #3897f0; }
-    `;
-const BAR_HTML = `
-      <button class="ip-btn ip-play-btn" title="Play/Pause" aria-label="Play or pause video">▶</button>
-      <button class="ip-btn ip-mute-btn" title="Mute/Unmute" aria-label="Mute or unmute video">🔊</button>
-      <span class="ip-time">0:00 / 0:00</span>
-      <div class="ip-seeker-container">
-        <input type="range" class="ip-seeker" min="0" max="100" value="0" step="0.1" aria-label="Seek progress">
-      </div>
-      <div class="ip-speed-wrapper">
-        <button class="ip-btn ip-speed-btn" title="Playback Speed" aria-label="Select playback speed">1x</button>
-        <div class="ip-speed-menu">
-          <button class="ip-speed-item" data-speed="0.25">0.25x</button>
-          <button class="ip-speed-item" data-speed="0.5">0.5x</button>
-          <button class="ip-speed-item" data-speed="0.75">0.75x</button>
-          <button class="ip-speed-item active" data-speed="1">1x</button>
-          <button class="ip-speed-item" data-speed="1.25">1.25x</button>
-          <button class="ip-speed-item" data-speed="1.5">1.5x</button>
-          <button class="ip-speed-item" data-speed="1.75">1.75x</button>
-          <button class="ip-speed-item" data-speed="2">2x</button>
-          <button class="ip-speed-item" data-speed="3">3x</button>
-        </div>
-      </div>
-    `;
+  :host { display: none !important; position: absolute !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; height: 38px !important; z-index: 2147483647 !important; pointer-events: auto !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  :host([data-visible="true"]) { display: block !important; }
+  .ip-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: rgba(0, 0, 0, 0.85); border-top: 1px solid rgba(255, 255, 255, 0.12); box-sizing: border-box; color: #ffffff; }
+  .ip-btn { background: transparent; border: none; color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border-radius: 4px; font-size: 13px; line-height: 1; }
+  .ip-btn:hover, .ip-speed-item:hover { background: rgba(255, 255, 255, 0.15); }
+  .ip-btn:focus-visible, .ip-seeker:focus-visible, .ip-speed-item:focus-visible { outline: 2px solid #3897f0; outline-offset: 2px; }
+  .ip-time { font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.9); white-space: nowrap; }
+  .ip-seeker-container { flex: 1; display: flex; align-items: center; margin: 0 6px; }
+  .ip-seeker { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: linear-gradient(to right, #ffffff var(--ip-progress, 0%), rgba(255, 255, 255, 0.3) var(--ip-progress, 0%)); border-radius: 4px; cursor: pointer; }
+  .ip-seeker::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; cursor: pointer; }
+  .ip-seeker::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #ffffff; border: none; cursor: pointer; }
+  .ip-speed-wrapper { position: relative; }
+  .ip-speed-menu { display: none; position: absolute; bottom: 100%; right: 0; margin-bottom: 6px; background: #121212; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 4px 0; z-index: 2147483647; min-width: 64px; }
+  .ip-speed-menu.open { display: block; }
+  .ip-speed-item { display: block; width: 100%; padding: 6px 12px; background: transparent; border: none; color: #ffffff; font-size: 12px; text-align: center; cursor: pointer; }
+  .ip-speed-item.active { font-weight: bold; color: #3897f0; }
+`;
+
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
+const HOST_CSS =
+  'position:absolute!important;bottom:0!important;left:0!important;right:0!important;width:100%!important;height:38px!important;z-index:2147483647!important;pointer-events:auto!important;display:none!important;';
+const NATIVE_OVERLAY_SELECTOR =
+  'div._aav3, [role="slider"], [role="button"].x1i10hfl, [aria-label*="Volume"], [aria-label*="Mute"]';
+
 let sharedSheet = null;
+let barTemplate = null;
+const styleOverrides = new WeakMap();
+const openMenus = new Set();
+
 function getSharedSheet() {
   if (!sharedSheet && typeof CSSStyleSheet !== 'undefined') {
     try {
@@ -55,104 +39,202 @@ function getSharedSheet() {
   }
   return sharedSheet;
 }
-let barTemplate = null;
-function getBarTemplate() {
-  if (!barTemplate) {
-    barTemplate = document.createElement('template');
-    barTemplate.innerHTML = `<div class="ip-bar">${BAR_HTML}</div>`;
+
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'text') node.textContent = v;
+      else node.setAttribute(k, v);
+    }
   }
+  if (children) node.append(...children);
+  return node;
+}
+
+function getBarTemplate() {
+  if (barTemplate?.ownerDocument === document) return barTemplate;
+  barTemplate = document.createElement('template');
+  barTemplate.content.append(
+    el('div', { class: 'ip-bar' }, [
+      el('button', {
+        type: 'button',
+        class: 'ip-btn ip-play-btn',
+        title: 'Play/Pause',
+        'aria-label': 'Play or pause video',
+        text: '▶',
+      }),
+      el('button', {
+        type: 'button',
+        class: 'ip-btn ip-mute-btn',
+        title: 'Mute/Unmute',
+        'aria-label': 'Mute or unmute video',
+        text: '🔊',
+      }),
+      el('span', { class: 'ip-time', text: '0:00 / 0:00' }),
+      el('div', { class: 'ip-seeker-container' }, [
+        el('input', {
+          type: 'range',
+          class: 'ip-seeker',
+          min: '0',
+          max: '100',
+          value: '0',
+          step: '0.1',
+          'aria-label': 'Seek progress',
+        }),
+      ]),
+      el('div', { class: 'ip-speed-wrapper' }, [
+        el('button', {
+          type: 'button',
+          class: 'ip-btn ip-speed-btn',
+          title: 'Playback Speed',
+          'aria-label': 'Select playback speed',
+          'aria-haspopup': 'menu',
+          'aria-expanded': 'false',
+          text: '1x',
+        }),
+        el(
+          'div',
+          { class: 'ip-speed-menu', role: 'menu' },
+          SPEEDS.map((s) =>
+            el('button', {
+              type: 'button',
+              class: s === 1 ? 'ip-speed-item active' : 'ip-speed-item',
+              role: 'menuitem',
+              'data-speed': String(s),
+              text: `${s}x`,
+            }),
+          ),
+        ),
+      ]),
+    ]),
+  );
   return barTemplate;
 }
 
+function acquireStyle(target, prop, value, priority = '') {
+  let map = styleOverrides.get(target);
+  if (!map) styleOverrides.set(target, (map = new Map()));
+  let entry = map.get(prop);
+  if (!entry) {
+    entry = {
+      count: 0,
+      value: target.style.getPropertyValue(prop),
+      priority: target.style.getPropertyPriority(prop),
+    };
+    map.set(prop, entry);
+  }
+  entry.count++;
+  target.style.setProperty(prop, value, priority);
+  return [target, prop];
+}
+
+function releaseStyles(list) {
+  for (const [target, prop] of list) {
+    const map = styleOverrides.get(target);
+    const entry = map?.get(prop);
+    if (!entry || --entry.count > 0) continue;
+    map.delete(prop);
+    if (!map.size) styleOverrides.delete(target);
+    if (entry.value) target.style.setProperty(prop, entry.value, entry.priority);
+    else target.style.removeProperty(prop);
+  }
+}
+
+function onDocClick(e) {
+  for (const p of [...openMenus]) {
+    if (!p.host?.isConnected || !p.host.contains(e.target)) p.setSpeedMenuOpen(false);
+  }
+}
+
+function onDocKeydown(e) {
+  if (e.key !== 'Escape') return;
+  for (const p of [...openMenus]) p.setSpeedMenuOpen(false);
+}
+
 class InstaPlayerUI {
-  /**
-   * @param {HTMLVideoElement} videoElement
-   * @param {HTMLElement} [customContainer]
-   */
   constructor(videoElement, customContainer = null) {
     this.video = videoElement;
     this.host = null;
     this.shadow = null;
     this.elements = {};
-    this.isUserSeeking = false;
-    this.lastTimeDisplay = null;
-    this.currentActiveRate = null;
-    this.targetPlaybackRate = (typeof videoElement.playbackRate === 'number' && videoElement.playbackRate > 0) ? videoElement.playbackRate : 1;
-    this.userExplicitlyUnmuted = true;
-    this.boundHandlers = {};
-    this.videoPlayerWrapper = null;
-    this.originalWrapperHeight = '';
-    this.disabledOverlays = [];
+    this.ownedStyles = [];
     this.parentContainer = null;
+    this.ac = null;
+    this.seekAc = null;
+    this.isUserSeeking = false;
+    this.seekCommitted = false;
     this.isHovered = false;
     this.isVisible = null;
+    this.isSpeedMenuOpen = false;
+    this.lastTimeDisplay = null;
+    this.lastPercent = null;
+    this.currentActiveRate = null;
+    this.targetPlaybackRate =
+      typeof videoElement.playbackRate === 'number' && videoElement.playbackRate > 0
+        ? videoElement.playbackRate
+        : 1;
+    this.userExplicitlyUnmuted = true;
+    this.unmuteRetries = 0;
+    this.isApplyingUnmute = false;
 
     this.ensureUnmuted();
-
-    if (!this.init(customContainer)) {
-      return;
-    }
-
+    if (!this.init(customContainer)) return;
     this.bindEvents();
     this.updateAllStates();
   }
 
   ensureUnmuted() {
-    if (!this.userExplicitlyUnmuted) return;
-    if (this.video && this.video.muted) {
-      try {
-        this.video.muted = false;
-      } catch {
-        // Ignore browser autoplay restriction
-      }
+    if (
+      !this.userExplicitlyUnmuted ||
+      !this.video?.muted ||
+      this.isApplyingUnmute ||
+      this.unmuteRetries >= 5
+    )
+      return;
+    this.unmuteRetries++;
+    this.isApplyingUnmute = true;
+    try {
+      this.video.muted = false;
+    } catch {
+      void 0;
+    } finally {
+      this.isApplyingUnmute = false;
     }
   }
 
-  /**
-   * Initialize Shadow DOM host and attach overlay
-   * @param {HTMLElement} [customContainer]
-   * @returns {boolean} Success status
-   */
   init(customContainer) {
-    const parent = customContainer || this.video.parentElement;
+    const parent = customContainer || this.video?.parentElement;
     if (!parent) return false;
     this.parentContainer = parent;
 
-    // Resilient lookup for Instagram video player wrapper directly from the video element
-    this.videoPlayerWrapper = this.video.closest('div.x5yr21d, [aria-label="Video player"]') ||
-                              this.video.parentElement;
-
-    const isReel = typeof location !== 'undefined' && (location.pathname.includes('/reel') || location.pathname.includes('/reels'));
-    if (!isReel && this.videoPlayerWrapper && this.videoPlayerWrapper !== parent) {
-      this.originalWrapperHeight = this.videoPlayerWrapper.style.height || '';
-      this.videoPlayerWrapper.style.setProperty('height', 'calc(100% - 38px)', 'important');
+    const wrapper =
+      this.video.closest('div.x5yr21d, [aria-label="Video player"]') || this.video.parentElement;
+    const isReel =
+      typeof location !== 'undefined' &&
+      (location.pathname.includes('/reel') || location.pathname.includes('/reels'));
+    if (!isReel && wrapper && wrapper !== parent) {
+      this.ownedStyles.push(acquireStyle(wrapper, 'height', 'calc(100% - 38px)', 'important'));
     }
 
-    // Resilient query for native Instagram transparent click/volume overlay elements to disable pointer-events
-    const nativeOverlays = parent.querySelectorAll('div._aav3, [role="slider"], [role="button"].x1i10hfl, [aria-label*="Volume"], [aria-label*="Mute"]');
-    nativeOverlays.forEach((overlay) => {
-      if (overlay && !overlay.classList.contains('instaplayer-host')) {
-        this.disabledOverlays.push({ element: overlay, prevPointer: overlay.style.pointerEvents });
-        overlay.style.setProperty('pointer-events', 'none', 'important');
+    for (const overlay of parent.querySelectorAll(NATIVE_OVERLAY_SELECTOR)) {
+      if (!overlay.classList.contains('instaplayer-host')) {
+        this.ownedStyles.push(acquireStyle(overlay, 'pointer-events', 'none', 'important'));
       }
-    });
+    }
 
-    // Create host container with explicit maximum z-index in light DOM
+    if (
+      getComputedStyle(parent).position === 'static' ||
+      styleOverrides.get(parent)?.has('position')
+    ) {
+      this.ownedStyles.push(acquireStyle(parent, 'position', 'relative'));
+    }
+
     this.host = document.createElement('div');
     this.host.className = 'instaplayer-host';
-    this.host.style.setProperty('position', 'absolute', 'important');
-    this.host.style.setProperty('bottom', '0', 'important');
-    this.host.style.setProperty('left', '0', 'important');
-    this.host.style.setProperty('right', '0', 'important');
-    this.host.style.setProperty('width', '100%', 'important');
-    this.host.style.setProperty('height', '38px', 'important');
-    this.host.style.setProperty('z-index', '2147483647', 'important');
-    this.host.style.setProperty('pointer-events', 'auto', 'important');
-
-    // Attach Shadow DOM root
+    this.host.style.cssText = HOST_CSS;
     this.shadow = this.host.attachShadow({ mode: 'open' });
 
-    // Inject styles once per page (Constructable Stylesheets), fallback to <style> tag
     const sheet = getSharedSheet();
     if (sheet && this.shadow.adoptedStyleSheets) {
       this.shadow.adoptedStyleSheets = [sheet];
@@ -162,157 +244,198 @@ class InstaPlayerUI {
       this.shadow.appendChild(style);
     }
 
-    // Build Bar UI via cloned template (parsed once)
     const bar = getBarTemplate().content.firstElementChild.cloneNode(true);
-
     this.shadow.appendChild(bar);
-
-    // Cache elements
     this.elements = {
+      bar,
       playBtn: bar.querySelector('.ip-play-btn'),
       muteBtn: bar.querySelector('.ip-mute-btn'),
       timeLabel: bar.querySelector('.ip-time'),
       seeker: bar.querySelector('.ip-seeker'),
       speedBtn: bar.querySelector('.ip-speed-btn'),
       speedMenu: bar.querySelector('.ip-speed-menu'),
-      speedItems: bar.querySelectorAll('.ip-speed-item')
+      speedItems: bar.querySelectorAll('.ip-speed-item'),
     };
 
-    // Ensure parent position is relative/absolute
-    if (getComputedStyle(parent).position === 'static') {
-      parent.style.position = 'relative';
-    }
-
-    // Append host as last child of parent
     parent.appendChild(this.host);
     return true;
   }
 
-  bindEvents() {
-    const { playBtn, muteBtn, seeker, speedBtn, speedMenu } = this.elements;
+  hasValidDuration() {
+    const d = this.video?.duration;
+    return Number.isFinite(d) && d > 0;
+  }
 
-    // Helper to stop event propagation and prevent default link redirection.
-    // Pass prevent=false to allow native range slider input/focus.
-    const stopEvt = (e, prevent = true) => {
-      if (e) {
-        if (prevent && typeof e.preventDefault === 'function') e.preventDefault();
-        if (typeof e.stopPropagation === 'function') e.stopPropagation();
-        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+  setSpeedMenuOpen(open) {
+    if (this.isSpeedMenuOpen === open) return;
+    this.isSpeedMenuOpen = open;
+    this.elements.speedMenu?.classList.toggle('open', open);
+    this.elements.speedBtn?.setAttribute('aria-expanded', String(open));
+    if (open) {
+      openMenus.add(this);
+      if (openMenus.size === 1) {
+        document.addEventListener('click', onDocClick);
+        document.addEventListener('keydown', onDocKeydown);
       }
+    } else {
+      openMenus.delete(this);
+      if (openMenus.size === 0) {
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onDocKeydown);
+      }
+    }
+    this.updateVisibility();
+  }
+
+  applySeek() {
+    if (!this.hasValidDuration()) return;
+    this.video.currentTime = (parseFloat(this.elements.seeker.value) / 100) * this.video.duration;
+  }
+
+  bindEvents() {
+    this.ac = new AbortController();
+    const { signal } = this.ac;
+    const { bar, seeker } = this.elements;
+    const stopOnly = (e) => {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
     };
-    const stopEvtNoPrevent = (e) => stopEvt(e, false);
+    const stopAndPrevent = (e) => {
+      e.preventDefault();
+      stopOnly(e);
+    };
 
-    // Host event traps using composedPath to accurately unmask retargeted Shadow DOM elements
-    ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'contextmenu'].forEach((evtType) => {
-      this.host.addEventListener(evtType, (e) => {
-        const path = e.composedPath ? e.composedPath() : [];
-        const realTarget = path[0] || e.target;
-        const isSeeker = realTarget && realTarget.classList && realTarget.classList.contains('ip-seeker');
+    for (const evt of ['click', 'contextmenu'])
+      this.host.addEventListener(evt, stopAndPrevent, { signal });
+    for (const evt of ['mousedown', 'mouseup', 'pointerdown', 'pointerup'])
+      this.host.addEventListener(evt, stopOnly, { signal });
+    for (const evt of ['touchstart', 'touchend'])
+      this.host.addEventListener(evt, stopOnly, { signal, passive: true });
 
-        if (isSeeker) {
-          if (evtType === 'click') {
-            stopEvt(e);
+    bar.addEventListener(
+      'click',
+      (e) => {
+        const target = e.target.closest?.(
+          '.ip-play-btn, .ip-mute-btn, .ip-speed-btn, .ip-speed-item',
+        );
+        if (!target) return;
+        stopAndPrevent(e);
+        if (target.classList.contains('ip-play-btn')) {
+          if (this.video.paused) {
+            const p = this.video.play();
+            if (p && typeof p.then === 'function')
+              p.then(() => this.ensureUnmuted()).catch(() => {});
+            else this.ensureUnmuted();
           } else {
-            stopEvtNoPrevent(e);
+            this.video.pause();
           }
+        } else if (target.classList.contains('ip-mute-btn')) {
+          const nextMuted = !(this.video.muted || this.video.volume === 0);
+          this.userExplicitlyUnmuted = !nextMuted;
+          this.video.muted = nextMuted;
+          if (!nextMuted && this.video.volume === 0) this.video.volume = 1;
+          this.updateMuteState();
+        } else if (target.classList.contains('ip-speed-btn')) {
+          this.setSpeedMenuOpen(!this.isSpeedMenuOpen);
         } else {
-          stopEvt(e);
+          const rate = parseFloat(target.dataset.speed);
+          if (rate > 0) {
+            this.targetPlaybackRate = rate;
+            this.video.playbackRate = rate;
+            this.setSpeedMenuOpen(false);
+            this.updateSpeedState();
+          }
         }
-      }, false);
-    });
+      },
+      { signal },
+    );
 
-    // Define bound handlers for cleanup
-    this.boundHandlers = {
-      parentEnter: () => {
+    this.parentContainer.addEventListener(
+      'mouseenter',
+      () => {
         this.isHovered = true;
         this.updateVisibility();
       },
-      parentLeave: () => {
+      { signal, passive: true },
+    );
+    this.parentContainer.addEventListener(
+      'mouseleave',
+      () => {
         this.isHovered = false;
         this.updateVisibility();
       },
-      playClick: (e) => {
-        stopEvt(e);
-        if (this.video.paused) {
-          const promise = this.video.play();
-          if (promise && typeof promise.then === 'function') {
-            promise.then(() => this.ensureUnmuted()).catch(() => {});
-          } else {
-            this.ensureUnmuted();
-          }
-        } else {
-          this.video.pause();
-        }
+      { signal, passive: true },
+    );
+
+    const endSeek = (commit) => {
+      if (!this.isUserSeeking) return;
+      this.isUserSeeking = false;
+      this.seekAc?.abort();
+      this.seekAc = null;
+      if (commit && !this.seekCommitted) {
+        this.seekCommitted = true;
+        this.applySeek();
+      }
+      this.updateTimeState();
+      this.updateVisibility();
+    };
+
+    const startSeek = () => {
+      if (this.isUserSeeking) return;
+      this.isUserSeeking = true;
+      this.seekCommitted = false;
+      this.seekAc?.abort();
+      this.seekAc = new AbortController();
+      const winSig = this.seekAc.signal;
+      for (const evt of ['pointerup', 'mouseup', 'touchend'])
+        window.addEventListener(evt, () => endSeek(true), { signal: winSig });
+      for (const evt of ['pointercancel', 'touchcancel'])
+        window.addEventListener(evt, () => endSeek(false), { signal: winSig });
+      this.updateVisibility();
+    };
+
+    for (const evt of ['pointerdown', 'mousedown', 'touchstart'])
+      seeker.addEventListener(evt, startSeek, { signal, passive: true });
+    for (const evt of ['pointerup', 'mouseup', 'touchend'])
+      seeker.addEventListener(evt, () => endSeek(true), { signal });
+    for (const evt of ['pointercancel', 'touchcancel'])
+      seeker.addEventListener(evt, () => endSeek(false), { signal });
+
+    seeker.addEventListener(
+      'input',
+      () => {
+        if (!this.hasValidDuration()) return;
+        const pct = parseFloat(seeker.value);
+        const targetTime = (pct / 100) * this.video.duration;
+        this.lastPercent = pct;
+        seeker.style.setProperty('--ip-progress', `${pct}%`);
+        this.lastTimeDisplay = `${formatTime(targetTime)} / ${formatTime(this.video.duration)}`;
+        this.elements.timeLabel.textContent = this.lastTimeDisplay;
       },
-      muteClick: (e) => {
-        stopEvt(e);
-        // Record intent before mutating state: volumechange can fire
-        // synchronously and must not read a stale preference.
-        const nextMuted = !this.video.muted;
-        this.userExplicitlyUnmuted = !nextMuted;
-        this.video.muted = nextMuted;
-      },
-      seekerMousedown: (e) => {
-        stopEvtNoPrevent(e);
-        this.isUserSeeking = true;
-        this.updateVisibility();
-      },
-      seekerTouchstart: (e) => {
-        stopEvtNoPrevent(e);
-        this.isUserSeeking = true;
-        this.updateVisibility();
-      },
-      seekerInput: (e) => {
-        stopEvtNoPrevent(e);
-        if (this.video.duration) {
-          const targetTime = (parseFloat(seeker.value) / 100) * this.video.duration;
-          this.lastTimeDisplay = `${formatTime(targetTime)} / ${formatTime(this.video.duration)}`;
-          this.elements.timeLabel.textContent = this.lastTimeDisplay;
-        }
-      },
-      commitSeek: (e) => {
-        stopEvtNoPrevent(e);
-        if (this.video.duration) {
-          this.video.currentTime = (parseFloat(seeker.value) / 100) * this.video.duration;
+      { signal },
+    );
+
+    seeker.addEventListener(
+      'change',
+      () => {
+        if (this.seekCommitted) {
+          this.seekCommitted = false;
+          return;
         }
         this.isUserSeeking = false;
-        this.updateVisibility();
-      },
-      cancelSeek: () => {
-        // touchcancel fires without touchend/change; reset flag so time updates resume
-        this.isUserSeeking = false;
+        this.seekAc?.abort();
+        this.seekAc = null;
+        this.applySeek();
         this.updateTimeState();
         this.updateVisibility();
       },
-      seekerClick: (e) => {
-        stopEvt(e);
-      },
-      speedBtnClick: (e) => {
-        stopEvt(e);
-        speedMenu.classList.toggle('open');
-        this.updateVisibility();
-      },
-      speedMenuClick: (e) => {
-        const item = e.target.closest ? e.target.closest('.ip-speed-item') : null;
-        if (!item || !speedMenu.contains(item)) return;
-        stopEvt(e);
-        const rate = parseFloat(item.dataset.speed);
-        if (rate > 0) {
-          this.targetPlaybackRate = rate;
-          this.video.playbackRate = rate;
-          speedMenu.classList.remove('open');
-          this.updateVisibility();
-        }
-      },
-      documentClick: (e) => {
-        if (this.host && !this.host.contains(e.target)) {
-          if (speedMenu.classList.contains('open')) {
-            speedMenu.classList.remove('open');
-            this.updateVisibility();
-          }
-        }
-      },
-      videoPlay: () => {
+      { signal },
+    );
+
+    this.video.addEventListener(
+      'play',
+      () => {
+        this.unmuteRetries = 0;
         this.updatePlayState();
         this.updateVisibility();
         this.ensureUnmuted();
@@ -320,105 +443,91 @@ class InstaPlayerUI {
           try {
             this.video.playbackRate = this.targetPlaybackRate;
           } catch {
-            // Ignore error
+            void 0;
           }
         }
       },
-      videoPause: () => {
-        this.updatePlayState();
-        this.updateVisibility();
-      },
-      videoVolume: () => {
-        this.updateMuteState();
-        // Instagram re-applies muted=true asynchronously after attach;
-        // undo it here instead of polling on timeupdate.
-        this.ensureUnmuted();
-      },
-      videoTime: () => this.updateTimeState(),
-      videoDuration: () => this.updateTimeState(),
-      videoRate: () => this.updateSpeedState()
+      { signal },
+    );
+
+    const onPause = () => {
+      this.updatePlayState();
+      this.updateVisibility();
     };
+    this.video.addEventListener('pause', onPause, { signal });
+    this.video.addEventListener('ended', onPause, { signal });
+    this.video.addEventListener(
+      'volumechange',
+      () => {
+        this.ensureUnmuted();
+        this.updateMuteState();
+      },
+      { signal },
+    );
 
-    // Container Hover Listeners (reveals control bar on inactive/paused video card)
-    if (this.parentContainer) {
-      this.parentContainer.addEventListener('mouseenter', this.boundHandlers.parentEnter);
-      this.parentContainer.addEventListener('mouseleave', this.boundHandlers.parentLeave);
-    }
-
-    // UI Listeners
-    playBtn.addEventListener('click', this.boundHandlers.playClick);
-    muteBtn.addEventListener('click', this.boundHandlers.muteClick);
-    seeker.addEventListener('mousedown', this.boundHandlers.seekerMousedown);
-    seeker.addEventListener('touchstart', this.boundHandlers.seekerTouchstart, { passive: false });
-    seeker.addEventListener('input', this.boundHandlers.seekerInput);
-    seeker.addEventListener('change', this.boundHandlers.commitSeek);
-    seeker.addEventListener('mouseup', this.boundHandlers.commitSeek);
-    seeker.addEventListener('touchend', this.boundHandlers.commitSeek);
-    seeker.addEventListener('touchcancel', this.boundHandlers.cancelSeek);
-    seeker.addEventListener('click', this.boundHandlers.seekerClick);
-
-    speedBtn.addEventListener('click', this.boundHandlers.speedBtnClick);
-    speedMenu.addEventListener('click', this.boundHandlers.speedMenuClick);
-
-    document.addEventListener('click', this.boundHandlers.documentClick);
-
-    // Video Listeners
-    this.video.addEventListener('play', this.boundHandlers.videoPlay);
-    this.video.addEventListener('pause', this.boundHandlers.videoPause);
-    this.video.addEventListener('ended', this.boundHandlers.videoPause);
-    this.video.addEventListener('volumechange', this.boundHandlers.videoVolume);
-    this.video.addEventListener('timeupdate', this.boundHandlers.videoTime);
-    this.video.addEventListener('durationchange', this.boundHandlers.videoDuration);
-    this.video.addEventListener('ratechange', this.boundHandlers.videoRate);
+    const onTime = () => this.updateTimeState();
+    for (const evt of ['timeupdate', 'durationchange', 'loadedmetadata'])
+      this.video.addEventListener(evt, onTime, { signal });
+    this.video.addEventListener('ratechange', () => this.updateSpeedState(), { signal });
   }
 
   updatePlayState() {
-    if (this.elements.playBtn) {
-      this.elements.playBtn.textContent = this.video.paused ? '▶' : '❚❚';
-    }
+    if (this.elements.playBtn) this.elements.playBtn.textContent = this.video.paused ? '▶' : '❚❚';
   }
 
   updateMuteState() {
     if (this.elements.muteBtn) {
-      this.elements.muteBtn.textContent = this.video.muted ? '🔇' : '🔊';
+      this.elements.muteBtn.textContent = this.video.muted || this.video.volume === 0 ? '🔇' : '🔊';
     }
   }
 
   updateTimeState() {
     if (!this.elements.timeLabel) return;
-    if (!this.isUserSeeking && this.video.duration) {
-      const percent = (this.video.currentTime / this.video.duration) * 100;
-      this.elements.seeker.value = percent;
+    const valid = this.hasValidDuration();
+    if (!this.isUserSeeking) {
+      const pct = valid
+        ? Math.min(
+            100,
+            Math.max(0, Math.round((this.video.currentTime / this.video.duration) * 1000) / 10),
+          )
+        : 0;
+      if (pct !== this.lastPercent) {
+        this.lastPercent = pct;
+        this.elements.seeker.value = String(pct);
+        this.elements.seeker.style.setProperty('--ip-progress', `${pct}%`);
+      }
     }
-    const display = `${formatTime(this.video.currentTime)} / ${formatTime(this.video.duration)}`;
-    if (display === this.lastTimeDisplay) return;
-    this.lastTimeDisplay = display;
-    this.elements.timeLabel.textContent = display;
+    const display = `${formatTime(this.video.currentTime)} / ${formatTime(valid ? this.video.duration : 0)}`;
+    if (display !== this.lastTimeDisplay) {
+      this.lastTimeDisplay = display;
+      this.elements.timeLabel.textContent = display;
+    }
   }
 
   updateSpeedState() {
     if (!this.elements.speedBtn) return;
-    const currentRate = this.video.playbackRate;
-    const displayRate = (typeof currentRate === 'number' && currentRate > 0) ? currentRate : (this.targetPlaybackRate || 1);
-    if (this.currentActiveRate === displayRate) return;
-    this.currentActiveRate = displayRate;
-    this.elements.speedBtn.textContent = `${displayRate}x`;
-    if (this.elements.speedItems) {
-      this.elements.speedItems.forEach((item) => {
-        item.classList.toggle('active', parseFloat(item.dataset.speed) === displayRate);
-      });
-    }
+    const r = this.video.playbackRate;
+    const rate = typeof r === 'number' && r > 0 ? r : this.targetPlaybackRate || 1;
+    if (this.currentActiveRate === rate) return;
+    this.currentActiveRate = rate;
+    this.elements.speedBtn.textContent = `${rate}x`;
+    this.elements.speedItems?.forEach((item) =>
+      item.classList.toggle('active', parseFloat(item.dataset.speed) === rate),
+    );
   }
 
   updateVisibility() {
     if (!this.host) return;
-    const isPlaying = Boolean(this.video && !this.video.paused);
-    const isSpeedMenuOpen = Boolean(this.elements.speedMenu && this.elements.speedMenu.classList.contains('open'));
-    const shouldShow = Boolean(isPlaying || this.isHovered || this.isUserSeeking || isSpeedMenuOpen);
-    if (this.isVisible === shouldShow) return;
-    this.isVisible = shouldShow;
-    this.host.style.setProperty('display', shouldShow ? 'block' : 'none', 'important');
-    this.host.dataset.visible = shouldShow ? 'true' : 'false';
+    const show = Boolean(
+      (this.video && !this.video.paused) ||
+      this.isHovered ||
+      this.isUserSeeking ||
+      this.isSpeedMenuOpen,
+    );
+    if (this.isVisible === show) return;
+    this.isVisible = show;
+    this.host.style.setProperty('display', show ? 'block' : 'none', 'important');
+    this.host.dataset.visible = String(show);
   }
 
   updateAllStates() {
@@ -431,72 +540,18 @@ class InstaPlayerUI {
 
   destroy() {
     if (!this.host) return;
-
-    // Restore video player wrapper height
-    if (this.videoPlayerWrapper) {
-      if (this.originalWrapperHeight) {
-        this.videoPlayerWrapper.style.height = this.originalWrapperHeight;
-      } else {
-        this.videoPlayerWrapper.style.removeProperty('height');
-      }
-    }
-
-    // Restore disabled native overlays
-    if (this.disabledOverlays) {
-      this.disabledOverlays.forEach(({ element, prevPointer }) => {
-        if (element) {
-          if (prevPointer) {
-            element.style.pointerEvents = prevPointer;
-          } else {
-            element.style.removeProperty('pointer-events');
-          }
-        }
-      });
-      this.disabledOverlays = [];
-    }
-
-    const { playBtn, muteBtn, seeker, speedBtn, speedMenu } = this.elements;
-    const h = this.boundHandlers;
-
-    if (this.parentContainer) {
-      if (h.parentEnter) this.parentContainer.removeEventListener('mouseenter', h.parentEnter);
-      if (h.parentLeave) this.parentContainer.removeEventListener('mouseleave', h.parentLeave);
-      this.parentContainer = null;
-    }
-
-    if (h.playClick && playBtn) playBtn.removeEventListener('click', h.playClick);
-    if (h.muteClick && muteBtn) muteBtn.removeEventListener('click', h.muteClick);
-    if (seeker) {
-      if (h.seekerMousedown) seeker.removeEventListener('mousedown', h.seekerMousedown);
-      if (h.seekerTouchstart) seeker.removeEventListener('touchstart', h.seekerTouchstart);
-      if (h.seekerInput) seeker.removeEventListener('input', h.seekerInput);
-      if (h.commitSeek) {
-        seeker.removeEventListener('change', h.commitSeek);
-        seeker.removeEventListener('mouseup', h.commitSeek);
-        seeker.removeEventListener('touchend', h.commitSeek);
-      }
-      if (h.cancelSeek) seeker.removeEventListener('touchcancel', h.cancelSeek);
-      if (h.seekerClick) seeker.removeEventListener('click', h.seekerClick);
-    }
-    if (h.speedBtnClick && speedBtn) speedBtn.removeEventListener('click', h.speedBtnClick);
-    if (h.speedMenuClick && speedMenu) speedMenu.removeEventListener('click', h.speedMenuClick);
-    if (h.documentClick) document.removeEventListener('click', h.documentClick);
-
-    if (this.video && h.videoPlay) {
-      this.video.removeEventListener('play', h.videoPlay);
-      this.video.removeEventListener('pause', h.videoPause);
-      this.video.removeEventListener('ended', h.videoPause);
-      this.video.removeEventListener('volumechange', h.videoVolume);
-      this.video.removeEventListener('timeupdate', h.videoTime);
-      this.video.removeEventListener('durationchange', h.videoDuration);
-      this.video.removeEventListener('ratechange', h.videoRate);
-    }
-
-    if (this.host.parentElement) {
-      this.host.parentElement.removeChild(this.host);
-    }
+    this.setSpeedMenuOpen(false);
+    this.seekAc?.abort();
+    this.ac?.abort();
+    releaseStyles(this.ownedStyles);
+    this.ownedStyles = [];
+    this.host.remove();
+    if (this.video?.dataset?.instaplayerAttached) delete this.video.dataset.instaplayerAttached;
     this.host = null;
     this.shadow = null;
+    this.parentContainer = null;
+    this.ac = null;
+    this.seekAc = null;
   }
 }
 

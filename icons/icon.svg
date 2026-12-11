@@ -1,26 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#4F46E5" />
-      <stop offset="35%" stop-color="#7C3AED" />
-      <stop offset="70%" stop-color="#D946EF" />
-      <stop offset="100%" stop-color="#FF5940" />
+    <linearGradient id="bg" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="45%" stop-color="#EC4899" />
+      <stop offset="100%" stop-color="#7C3AED" />
     </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.3" />
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.25" />
     </filter>
   </defs>
-
-  <!-- Squircle Base -->
-  <rect x="24" y="24" width="464" height="464" rx="108" ry="108" fill="url(#bgGrad)" />
-
-  <!-- Play Symbol with soft rounded corners -->
-  <path d="M 205 160 C 192 151 176 160 176 176 L 176 336 C 176 352 192 361 205 352 L 332 272 C 344 264 344 248 332 240 Z"
-        fill="#FFFFFF"
-        filter="url(#shadow)" />
-
-  <!-- Mini Seek Bar Indicator -->
-  <rect x="160" y="396" width="192" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.4" />
-  <rect x="160" y="396" width="115" height="18" rx="9" fill="#FFFFFF" />
-  <circle cx="275" cy="405" r="15" fill="#FFFFFF" filter="url(#shadow)" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)" />
+  <path d="M 208 100 C 190 90 172 102 172 122 L 172 266 C 172 286 190 298 208 288 L 344 216 C 362 206 362 182 344 172 Z" fill="#FFFFFF" filter="url(#shadow)" />
+  <rect x="88" y="354" width="336" height="36" rx="18" fill="#FFFFFF" fill-opacity="0.38" />
+  <rect x="88" y="354" width="212" height="36" rx="18" fill="#FFFFFF" />
+  <circle cx="300" cy="372" r="36" fill="#FFFFFF" filter="url(#shadow)" />
 </svg>
